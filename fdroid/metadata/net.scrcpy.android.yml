@@ -1,0 +1,27 @@
+Categories:
+  - System
+License: MIT
+AuthorName: d33mobile
+SourceCode: https://github.com/d33mobile/scrcpy-mobile/tree/android-controls-android
+
+Name: scrcpy-mobile (Android WIP)
+Summary: Display and control another Android device over ADB (work in progress)
+Description: |-
+  Experimental Android port of the scrcpy client: this phone connects to another
+  Android device over ADB-over-TCP (wireless debugging or "adb tcpip 5555"),
+  shows its screen and forwards your taps to it.
+
+  Status, honestly:
+
+  * Proven only on x86_64 Android emulators, where an automated test checks that
+    the remote screen is shown and that taps and strokes land on the right spot.
+  * The arm64 build in this repo has NOT been tested on real hardware yet.
+  * Video is decoded in software (no MediaCodec), so it may be slow.
+  * No audio forwarding.
+  * Minimal UI: enter host and port, then connect.
+
+  If it crashes on your device, please send the output of
+  "adb logcat -d | grep -iE 'scrcpy|SDL|FATAL|AndroidRuntime'".
+
+AutoUpdateMode: None
+UpdateCheckMode: None

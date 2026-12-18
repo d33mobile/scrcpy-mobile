@@ -1,0 +1,19 @@
+# fdroidserver repo config for the scrcpy-mobile Android WIP repo (see publish.sh).
+# No secrets here: the passwords are read from the environment, which publish.sh
+# fills from the keys dir on the build host. /keys is that dir mounted read-only.
+repo_url: https://d33mobile.github.io/scrcpy-mobile/fdroid/repo
+repo_name: scrcpy-mobile (Android WIP)
+repo_description: >-
+  Work-in-progress builds of the Android controller app from the
+  android-controls-android branch of d33mobile/scrcpy-mobile. Not affiliated
+  with F-Droid or upstream scrcpy.
+
+repo_keyalias: scrcpy-mobile-fdroid
+keystore: /keys/fdroid-repo.p12
+keystorepass: {env: FDROID_KEYSTORE_PASS}
+keypass: {env: FDROID_KEY_PASS}
+keydname: CN=scrcpy-mobile F-Droid repo, O=d33mobile
+
+# Keep every published version in the main repo (no archive section), so an
+# older build stays installable while the newest one is being tested.
+archive_older: 0

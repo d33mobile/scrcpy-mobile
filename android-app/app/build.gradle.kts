@@ -3,6 +3,25 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+// Release builds (fdroid/publish.sh) inject the version and the persistent signing
+// key from outside the repo; every input is optional so `assembleDebug` in
+// e2e/run.sh keeps working with the defaults. Each consumed value is logged
+// (passwords masked) so a typo in a property/env name is visible in the build log.
+fun gradleInput(name: String, default: String?, fromEnv: Boolean = false, secret: Boolean = false): String? {
+    val raw = if (fromEnv) System.getenv(name) else project.findProperty(name) as String?
+    val kind = if (fromEnv) "env" else "property"
+    if (raw.isNullOrEmpty()) {
+        logger.lifecycle("[scrcpy] $kind $name not set, using default=${default ?: "<none>"}")
+        return default
+    }
+    logger.lifecycle("[scrcpy] $kind $name = ${if (secret) "****" else raw}")
+    return raw
+}
+
+val appVersionCode = gradleInput("scrcpyVersionCode", "1")!!.toInt()
+val appVersionName = gradleInput("scrcpyVersionName", "0.1-wip")!!
+val releaseKeystore = gradleInput("SCRCPY_RELEASE_KEYSTORE", null, fromEnv = true)
+
 android {
     namespace = "net.scrcpy.android"
     compileSdk = 36
@@ -15,8 +34,8 @@ android {
         applicationId = "net.scrcpy.android"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1-wip"
+        versionCode = appVersionCode
+        versionName = appVersionName
 
         ndk {
             // x86_64 = the emulator target (the proven, e2e-green path).
@@ -42,14 +61,42 @@ android {
         }
     }
 
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                // Fail fast at configuration time: a release APK signed with a
+                // missing/blank password would only fail much later in packaging.
+                fun required(name: String, secret: Boolean = false) =
+                    gradleInput(name, null, fromEnv = true, secret = secret)
+                        ?: throw GradleException("$name must be set when SCRCPY_RELEASE_KEYSTORE is set")
+                storeFile = file(releaseKeystore)
+                storePassword = required("SCRCPY_RELEASE_KEYSTORE_PASSWORD", secret = true)
+                keyAlias = required("SCRCPY_RELEASE_KEY_ALIAS")
+                keyPassword = required("SCRCPY_RELEASE_KEY_PASSWORD", secret = true)
+            }
+        }
+    }
+
     buildTypes {
         release {
+            // Without SCRCPY_RELEASE_KEYSTORE the release APK stays unsigned
+            // (AGP default); the debug build used by the e2e is unaffected.
+            if (releaseKeystore != null) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
         }
+    }
+
+    lint {
+        // lintVital for release needs lint artifacts that are not baked into the
+        // offline Gradle home of scrcpy-e2e:dev, so an offline assembleRelease
+        // would fail. Lint is not part of the quality gate here (the e2e is).
+        checkReleaseBuilds = false
     }
 
     compileOptions {
