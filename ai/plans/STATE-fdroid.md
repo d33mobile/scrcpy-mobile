@@ -9,9 +9,9 @@ Plan: `ai/plans/fdroid-arm64-plan.md`. Loop: `ai/plans/fdroid-loop.md`.
       defaults keep e2e/run.sh unchanged).
 - [x] T2 Persistent release key + F-Droid repo key on d-claude
       (`/srv/work/scrcpy-fdroid/keys/`, backup in `/tank/backup/scrcpy-fdroid/`).
-- [ ] T3 Build arm64-v8a + x86_64 natives, assemble signed universal release APK
+- [x] T3 Build arm64-v8a + x86_64 natives, assemble signed universal release APK
       in `scrcpy-e2e:dev`; verify ABIs, AArch64 ELF, signature, badging.
-- [ ] T4 `fdroid/publish.sh` + fdroidserver metadata; generate repo; push orphan
+- [x] T4 `fdroid/publish.sh` + fdroidserver metadata; generate repo; push orphan
       `fdroid-pages` branch; enable GitHub Pages; verify public URL + sha256.
 - [ ] T5 Install the APK downloaded from the public repo on an x86_64 emulator;
       app launches, no FATAL in logcat.
@@ -57,3 +57,26 @@ Plan: `ai/plans/fdroid-arm64-plan.md`. Loop: `ai/plans/fdroid-loop.md`.
   /srv/work/scrcpy-fdroid/src/output/android/arm64-v8a.
 - 2026-12-18 note: the plan says license Apache-2.0, but the repo LICENSE is MIT, so the
   F-Droid metadata says MIT.
+- 2026-12-18 T3+T4 DONE: `bash fdroid/publish.sh` at 9a80280 built the signed universal
+  release APK (scrcpy-e2e:dev, --network none, offline Gradle), ran `fdroid update` in
+  scrcpy-fdroid:dev (fdroidserver 2.4.2, debian:trixie), pushed the orphan branch
+  `fdroid-pages` (new branch), and Pages was enabled with
+  `gh api -X POST repos/d33mobile/scrcpy-mobile/pages source[branch]=fdroid-pages path=/`
+  (status went to `built`, https_enforced=true).
+  Public checks (curl from the dev machine): index.html, fdroid/repo/index-v1.jar,
+  index-v2.json, entry.jar, net.scrcpy.android_220.apk all HTTP 200; APK 45,525,334 B,
+  sha256 0efbad0fb9c56816b7e2eb93228c735122a21ccfddda6faaff65922174d9dc92 = index-v2.json
+  `file.sha256`; index-v2 nativecode ['arm64-v8a','x86_64'].
+  On the downloaded APK: apksigner `Verifies` (v2), DN `CN=scrcpy-mobile Android fork,
+  O=d33mobile`, cert SHA-256 339bbafb...ff16bb (= release.p12); aapt2 badging
+  `name='net.scrcpy.android' versionCode='220' versionName='0.1.0-wip+9a80280'`,
+  `native-code: 'arm64-v8a' 'x86_64'`, launchable MainActivity; unzip -l: lib/arm64-v8a and
+  lib/x86_64 each with libSDL2.so, libc++_shared.so, libscrcpy.so; readelf -h arm64
+  libscrcpy.so `Machine: AArch64`, x86_64 one `X86-64`.
+  Repo fingerprint: 7F07F31D67AEB4FA05A4B4B47950E1A4F393B386862F41218DDFAA0E80A99C1F
+  (fdroid update log, make-site.sh, and `keytool -printcert -jarfile` on the downloaded
+  index-v1.jar and entry.jar all agree).
+  Repo URL: https://d33mobile.github.io/scrcpy-mobile/fdroid/repo
+- 2026-12-18: Matrix notification "repo live" SENT to @d33tah-test:matrix.org (event
+  $_fEP3ayl8qw-5Cy0t3czOtazbQ9B5_ku7YPCM2dKd2Q), with URL, fingerprint, arm64-untested
+  caveat. Do not repeat; next ping is at FINAL AUDIT PASS.
